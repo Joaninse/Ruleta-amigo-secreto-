@@ -1,0 +1,755 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Ruleta de regalos</title>
+<meta name="claude:search" content="Ruleta para ver a quién le toca regalar en un intercambio de regalos familiar, como un amigo secreto. Cada persona elige su nombre, escribe su código personal de 6 números y gira la ruleta para descubrir su resultado. Hay un sorteo para los nietos y otro aparte para los bisnietos. El sorteo ya viene hecho y cifrado dentro de la página, no necesita cuenta. Colores navideños rojo, verde y dorado.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap">
+<style>
+:root {
+  /* Diseño: la ruleta ocupa la columna izquierda; nombre, código y resultado van a la derecha. En el celular todo se apila en una columna. */
+  --bg: #F1F6F2;
+  --surface: #FFFFFF;
+  --surface-2: #E5EEE8;
+  --fg: #15261D;
+  --muted: #52665B;
+  --line: #C6D5CB;
+  --accent: #C0332C;
+  --accent-text: #B52C26;
+  --on: #1F5E45;
+  --on-fg: #FFFFFF;
+  --pine-text: #1F6B4E;
+  --gold: #E3A92F;
+  --focus: #1F6B4E;
+  --font-display: "Bricolage Grotesque", "Trebuchet MS", system-ui, sans-serif;
+  --font-body: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0D1813;
+    --surface: #15251D;
+    --surface-2: #1E3328;
+    --fg: #E8F1EA;
+    --muted: #9DB2A5;
+    --line: #2D443A;
+    --accent: #C73A32;
+    --accent-text: #FF8178;
+    --on: #277A59;
+    --on-fg: #FFFFFF;
+    --pine-text: #5CC59A;
+    --gold: #E8B440;
+    --focus: #7FD8B1;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0D1813;
+  --surface: #15251D;
+  --surface-2: #1E3328;
+  --fg: #E8F1EA;
+  --muted: #9DB2A5;
+  --line: #2D443A;
+  --accent: #C73A32;
+  --accent-text: #FF8178;
+  --on: #277A59;
+  --on-fg: #FFFFFF;
+  --pine-text: #5CC59A;
+  --gold: #E8B440;
+  --focus: #7FD8B1;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font: 400 1rem/1.5 var(--font-body);
+  padding-block: 28px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+button, input { font: inherit; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+.page { max-width: 1040px; margin-inline: auto; }
+
+.head { display: grid; gap: 8px; justify-items: start; }
+.eyebrow { margin: 0; font-size: .8125rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--pine-text); }
+h1 { margin: 0; font: 800 clamp(2.1rem, 7vw, 3.3rem)/1.02 var(--font-display); letter-spacing: -.01em; text-wrap: balance; }
+.lead { margin: 0; max-width: 58ch; color: var(--muted); font-size: 1.0625rem; }
+
+.groups { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-block: 22px 30px; }
+.group-btn {
+  display: grid; gap: 2px; min-width: 0; text-align: left;
+  padding: 14px 16px; border: 1.5px solid var(--line); border-radius: 14px;
+  background: var(--surface); color: var(--fg); cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+.group-btn:hover:not(:disabled):not([aria-pressed="true"]) { border-color: var(--pine-text); }
+.group-btn[aria-pressed="true"] { background: var(--on); border-color: var(--on); color: var(--on-fg); }
+.group-btn:disabled { cursor: default; }
+.group-btn:disabled:not([aria-pressed="true"]) { opacity: .55; }
+.g-name { font: 800 1.25rem/1.1 var(--font-display); }
+.g-count { font-size: .875rem; font-variant-numeric: tabular-nums; opacity: .88; }
+
+.stage {
+  display: grid; gap: 22px; align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "who" "wheel" "result";
+}
+.who, .wheel-area, .result { min-width: 0; }
+.who { grid-area: who; }
+.wheel-area { grid-area: wheel; }
+.result { grid-area: result; }
+@media (min-width: 860px) {
+  .stage {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
+    grid-template-rows: auto 1fr;
+    column-gap: 44px;
+    grid-template-areas: "wheel who" "wheel result";
+  }
+}
+
+.who h2 { margin: 0 0 12px; font: 700 .8125rem/1.2 var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips .hint { margin: 0; color: var(--muted); font-size: .9375rem; }
+.fine { margin: 14px 0 0; color: var(--muted); font-size: .875rem; }
+.chip {
+  display: inline-flex; align-items: center; min-height: 42px; padding: 0 16px;
+  border: 1.5px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--fg);
+  font-size: .9375rem; font-weight: 500; line-height: 1; cursor: pointer;
+  transition: background .12s, border-color .12s, color .12s;
+}
+.chip:hover:not(:disabled) { border-color: var(--pine-text); }
+.chip.is-selected { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+.chip:disabled { cursor: default; }
+.chip:disabled:not(.is-selected) { opacity: .5; }
+
+.wheel-wrap { width: 100%; max-width: 440px; aspect-ratio: 1; margin-inline: auto; }
+#wheel { display: block; filter: drop-shadow(0 12px 22px rgba(10, 30, 20, .22)); }
+
+.code-field { display: grid; gap: 6px; max-width: 440px; margin: 16px auto 0; }
+.code-field label { font-weight: 500; color: var(--muted); }
+.code-field label b { color: var(--fg); font-weight: 700; }
+.code-field input {
+  width: 100%; min-height: 56px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 12px;
+  background: var(--surface); color: var(--fg);
+  font: 700 1.625rem/1 var(--font-display); letter-spacing: .32em; text-align: center; font-variant-numeric: tabular-nums;
+}
+.code-field input::placeholder { color: var(--muted); font-weight: 500; font-size: 1rem; letter-spacing: .02em; opacity: .8; }
+.code-field input[aria-invalid="true"] { border-color: var(--accent); }
+
+.spin {
+  display: block; width: 100%; max-width: 440px; min-height: 58px; margin: 14px auto 0; padding: 0 20px;
+  border: 0; border-radius: 14px; background: var(--accent); color: #fff;
+  font: 800 1.1875rem/1.1 var(--font-display); letter-spacing: .01em; cursor: pointer;
+  overflow-wrap: anywhere;
+  transition: filter .12s, transform .12s;
+}
+.spin:hover:not(:disabled) { filter: brightness(1.08); }
+.spin:active:not(:disabled) { transform: translateY(1px); }
+.spin:disabled { background: var(--surface-2); color: var(--muted); cursor: not-allowed; }
+.status { max-width: 440px; min-height: 1.5em; margin: 10px auto 0; color: var(--accent-text); font-size: .9375rem; font-weight: 500; }
+
+.result {
+  display: flex; flex-direction: column; justify-content: center; gap: 6px; min-height: 168px;
+  padding: 20px; border: 1.5px solid var(--line); border-radius: 18px; background: var(--surface);
+}
+.result.is-empty { background: transparent; border-style: dashed; }
+.r-label { margin: 0; color: var(--muted); font-size: 1rem; }
+.r-label b { color: var(--fg); font-weight: 700; }
+.r-name { margin: 0; font: 800 clamp(2.3rem, 9vw, 3.3rem)/1.02 var(--font-display); color: var(--accent-text); overflow-wrap: anywhere; animation: pop .45s cubic-bezier(.2, 1.3, .4, 1) both; }
+.r-hint { margin: 4px 0 0; color: var(--muted); font-size: .9375rem; }
+.result .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+@keyframes pop { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
+
+.btn {
+  min-height: 42px; padding: 0 16px; border: 1.5px solid var(--line); border-radius: 12px;
+  background: var(--surface); color: var(--fg); font-size: .9375rem; font-weight: 600; line-height: 1; cursor: pointer;
+}
+.btn:hover { border-color: var(--pine-text); }
+
+.admin { margin-top: 34px; padding: 20px; border: 1.5px solid var(--line); border-radius: 18px; background: var(--surface); }
+.admin h2 { margin: 0 0 4px; font: 800 1.4rem/1.1 var(--font-display); }
+.admin h3 { margin: 18px 0 8px; font: 700 .8125rem/1.2 var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.admin .chip { cursor: default; gap: 6px; padding-right: 6px; }
+.admin .x { border: 0; background: none; color: var(--accent-text); font-size: 1rem; cursor: pointer; padding: 6px; }
+.admin .add { display: flex; gap: 8px; margin-top: 10px; max-width: 420px; }
+.admin .add input { flex: 1; min-width: 0; min-height: 42px; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--fg); }
+.admin .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.admin pre { margin: 8px 0 0; padding: 12px; border-radius: 12px; background: var(--surface-2); white-space: pre-wrap; user-select: all; font: inherit; }
+#confetti { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+</style>
+
+<div class="page">
+  <header class="head">
+    <p class="eyebrow">Intercambio de regalos · Navidad 2026</p>
+    <h1>Ruleta de regalos</h1>
+    <p class="lead">Toca tu nombre, escribe el código de 6 números que te mandó quien organiza y gira la ruleta para descubrir a quién le toca regalar. Primero se sortean los nietos y después, aparte, los bisnietos.</p>
+  </header>
+
+  <div class="groups" id="groups" role="group" aria-label="Grupo"></div>
+
+  <main class="stage">
+    <section class="who" aria-labelledby="who-h">
+      <h2 id="who-h">¿Quién eres?</h2>
+      <div class="chips" id="chips"></div>
+      <p class="fine">¿No tienes tu código o no te funciona? Pídeselo otra vez a quien organiza el intercambio.</p>
+    </section>
+
+    <section class="wheel-area" aria-label="Ruleta">
+      <div class="wheel-wrap" id="wrap"><canvas id="wheel" role="img" aria-label="Ruleta de nombres"></canvas></div>
+      <form id="form" novalidate>
+        <div class="code-field" id="code-field" hidden>
+          <label for="code">Código de <b id="code-who"></b></label>
+          <input id="code" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="6" placeholder="6 números" aria-describedby="status">
+        </div>
+        <button type="submit" class="spin" id="spin" disabled>Elige quién eres</button>
+      </form>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="result is-empty" id="result" aria-live="polite" aria-atomic="true"></section>
+  </main>
+
+  <section class="admin" id="admin" hidden></section>
+</div>
+<canvas id="confetti" hidden aria-hidden="true"></canvas>
+
+<script type="application/json" id="sorteo">{"v":1,"iter":150000,"groups":{"nietos":{"names":["Alex","Brayan","Discon","Erika","Karina","Estefany","Nicol","Toño","Eduar","Andy","Camila","Fabricio","Gianella","Kristell","Cristopher"],"entries":{"Toño":{"s":"/6GWOYRqF47VmTKKIWBz7g==","i":"GQ+iUdfJdJbGxAAW","c":"yQHv9IDXHCQ92jmLe34RKRY1E41xGg=="},"Karina":{"s":"uaSQXjZSTX0CnWORp54nHw==","i":"S5paEvtI+/9Mcy0s","c":"NRWdyBTgiOG9bRYf15GZnbXrRfu1QRgB"},"Estefany":{"s":"lwjcY+TPjw1hjzhG7+8ixw==","i":"oyMgFunlYTT0XL6F","c":"MOYY4zT8cbZlZIt2W3xO+jUfPY7BlXt0"},"Fabricio":{"s":"NhQ6lyzYBXZ80rbSWevuJw==","i":"c9molp8tX6dncmtW","c":"flGk+2JnPzo8Vw5LNYXwP0Yh/NJx3sNM"},"Kristell":{"s":"rxq9iS6lKYOhYbPhH/LQ2w==","i":"eovLoMjZFTcKCzBb","c":"qyaunscoKCGj5LsIZrDEEjGZQdIb"},"Nicol":{"s":"lYRN33DrmAEBIz1Hr/BrUQ==","i":"T8V1s04HbeAPl6Ns","c":"0hFcRKI91YIStGJS3O/b1zUS/Yuvu1Jl"},"Gianella":{"s":"NpBvDB9Az7MRm/EzXAigaQ==","i":"Wh7kW08Ec/COja9I","c":"7He0AvdiGNfBi3EA/rNJpIWc0LAE"},"Eduar":{"s":"iZZ2d7bASfh4su8oXPQCkw==","i":"lZC2RWIOl6WXtOX0","c":"wk0kcxb04EELYFbLWddG4yTqWzqWXw=="},"Brayan":{"s":"a13USQ1RCyZkWWuhcw/jfg==","i":"bhqgQihsNryuh1LY","c":"q8+KpcKIX5AyqVldXJSCKSxTdjGHgA=="},"Discon":{"s":"qb9p58jxYbIN+m7aJeNocA==","i":"nZXlLNy9iRbTI48g","c":"GVT1WHkZCQhoEtVG6W8heXksBi6r7gY+eBU="},"Cristopher":{"s":"tBiZyevJ9qxwZGo+ParVMg==","i":"vrCiq64so4icB7J3","c":"c+j5JZr3RgGdo6NVDYgOpKuwflpYOw=="},"Camila":{"s":"zq6qlmTQl34CsSjwmSWkVA==","i":"+s94sffTzt7iwE1x","c":"DCVSExXAbOZ6wR4XzDpJSCUD2jav"},"Erika":{"s":"A9UiqFWgO0ezolMbsy5Uiw==","i":"P8TsXVzLYZJ7TY87","c":"ILP2UIthZKPfkaCTWS/yCbRHN7Q="},"Andy":{"s":"dobYD0CKiGQX7Dt6UAXM0Q==","i":"6DUNuGasDk3QlT1g","c":"V4cMVV+g6Zl8cb5aVY5SzINJxUk="},"Alex":{"s":"tVRrREbNTbIv7waGdkTxxw==","i":"rHe5aITeq5aSDJMr","c":"Jbq/OhWt7B5FMpLk2JCZ0xQ0UL9p"}}},"bisnietos":{"names":["Luana","Mia","Alexia","Sofia","Valentin","Cloe"],"entries":{"Luana":{"s":"xXK4jQsiwkpBVfGqQvyo2g==","i":"lYyzklozjd5d24Ak","c":"rRYajwMOXHxiM7W6EMYpR0afyAPO"},"Sofia":{"s":"C+NSyd/FYREg/tAmCtLw6A==","i":"cmWtg9oHiDE+PB8G","c":"aqFu6k+MOgCh4Umey3+0g8Hf0z6h1A=="},"Alexia":{"s":"KDzPZPhwS+FFx4i3RNlmig==","i":"Glep2v/w9Iw8LgwN","c":"ppuUn0yO0ziPcFkOOLRQ907F2+xctKj1"},"Valentin":{"s":"kQMQ6Cv5gonCSIUDkKfJlQ==","i":"G4ZUW1owCD6V+SdQ","c":"VQF6t2bsHXAExemmcJgFs/8XsT8="},"Cloe":{"s":"8saBAcz4bImlct/uU+r17A==","i":"X8rtk834DJ09nYPY","c":"3B1vHC3pMRotPMZdsIHqj12X1g=="},"Mia":{"s":"64SZtftSTF3ykslo/b1KoA==","i":"A2n1g/DmqBKzTU/R","c":"C2KJInm61usnaO5YnXQJVjyMV734"}}}}}</script>
+<script>
+(function () {
+  'use strict';
+
+  var ACTIVE_KEY = 'ruleta-regalos-grupo';
+  var TAU = Math.PI * 2;
+  var KEYS = ['nietos', 'bisnietos'];
+  var LABEL = { nietos: 'Nietos', bisnietos: 'Bisnietos' };
+  var PALETTE = [
+    { bg: '#C0332C', fg: '#FFFFFF' },
+    { bg: '#1F6B4E', fg: '#FFFFFF' },
+    { bg: '#E3A92F', fg: '#2B1E04' },
+    { bg: '#F6EFE0', fg: '#2B1E04' },
+    { bg: '#7E1F3A', fg: '#FFFFFF' }
+  ];
+  var SPARE = { bg: '#2A7F9E', fg: '#FFFFFF' };
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function reduced() {
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+  function randInt(n) {
+    if (window.crypto && window.crypto.getRandomValues) {
+      var a = new Uint32Array(1);
+      var lim = Math.floor(4294967296 / n) * n;
+      do { window.crypto.getRandomValues(a); } while (a[0] >= lim);
+      return a[0] % n;
+    }
+    return Math.floor(Math.random() * n);
+  }
+  function norm(x) { return ((x % TAU) + TAU) % TAU; }
+
+  /* ---------- sorteo cifrado ---------- */
+  var DATA = null;
+  try {
+    var parsed = JSON.parse($('sorteo').textContent);
+    if (parsed && parsed.groups && parsed.iter) DATA = parsed;
+  } catch (e) { DATA = null; }
+
+  function namesOf(k) { return DATA && DATA.groups[k] ? DATA.groups[k].names.slice() : []; }
+  function fromB64(s) {
+    var bin = atob(s), a = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+    return a;
+  }
+
+  // Abre el resultado de una persona con su código. Si el código no es el
+  // suyo, el descifrado falla y no se muestra nada.
+  async function openResult(k, giver, code) {
+    var entry = DATA && DATA.groups[k] && DATA.groups[k].entries[giver];
+    if (!entry) { var e0 = new Error('noentry'); e0.code = 'noentry'; throw e0; }
+    var subtle = window.crypto && window.crypto.subtle;
+    if (!subtle) { var e1 = new Error('nocrypto'); e1.code = 'nocrypto'; throw e1; }
+    var base = await subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveKey']);
+    var key = await subtle.deriveKey(
+      { name: 'PBKDF2', salt: fromB64(entry.s), iterations: DATA.iter, hash: 'SHA-256' },
+      base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']
+    );
+    var buf = await subtle.decrypt({ name: 'AES-GCM', iv: fromB64(entry.i) }, key, fromB64(entry.c));
+    return new TextDecoder().decode(buf);
+  }
+
+  /* ---------- estado ---------- */
+  function loadActive() {
+    try { return localStorage.getItem(ACTIVE_KEY) === 'bisnietos' ? 'bisnietos' : 'nietos'; } catch (e) { return 'nietos'; }
+  }
+  function saveActive() {
+    try { localStorage.setItem(ACTIVE_KEY, state.active); } catch (e) { /* sin almacenamiento */ }
+  }
+  var state = { active: loadActive() };
+  var ui = { selected: null, busy: false, spinning: false, result: null };
+
+  /* ---------- ruleta ---------- */
+  var wrap = $('wrap'), canvas = $('wheel'), ctx = canvas.getContext('2d');
+  var size = 0, dpr = 1, rot = Math.random() * TAU, wheelNames = [];
+
+  function colorFor(i, n) {
+    if (i === n - 1 && n > 1 && i % PALETTE.length === 0) return SPARE;
+    return PALETTE[i % PALETTE.length];
+  }
+  function star(cx, cy, r) {
+    ctx.beginPath();
+    for (var i = 0; i < 10; i++) {
+      var rr = i % 2 === 0 ? r : r * 0.45;
+      var a = -Math.PI / 2 + i * Math.PI / 5;
+      var x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+  }
+
+  function draw() {
+    if (!size) return;
+    var S = size, cx = S / 2, cy = S / 2;
+    var Ro = S / 2 - 14, Rrim = Ro - 4, Rf = Ro - 22;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, S, S);
+
+    ctx.beginPath(); ctx.arc(cx, cy, Ro, 0, TAU); ctx.fillStyle = '#E3A92F'; ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, Rrim, 0, TAU); ctx.fillStyle = '#10342A'; ctx.fill();
+
+    var bulbs = 24, rb = (Rrim + Rf) / 2;
+    for (var b = 0; b < bulbs; b++) {
+      var ba = b / bulbs * TAU - Math.PI / 2;
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(ba) * rb, cy + Math.sin(ba) * rb, 3, 0, TAU);
+      ctx.fillStyle = b % 2 === 0 ? '#F7DE9A' : '#E3A92F';
+      ctx.fill();
+    }
+
+    var n = wheelNames.length;
+    if (n === 0) {
+      ctx.beginPath(); ctx.arc(cx, cy, Rf, 0, TAU); ctx.fillStyle = '#E5EEE8'; ctx.fill();
+    } else {
+      var seg = TAU / n;
+      for (var i = 0; i < n; i++) {
+        var a0 = rot + i * seg, a1 = a0 + seg, c = colorFor(i, n);
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, Rf, a0, a1); ctx.closePath();
+        ctx.fillStyle = c.bg; ctx.fill();
+      }
+      if (n > 1) {
+        ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.5;
+        for (var j = 0; j < n; j++) {
+          var aj = rot + j * seg;
+          ctx.beginPath(); ctx.moveTo(cx, cy);
+          ctx.lineTo(cx + Math.cos(aj) * Rf, cy + Math.sin(aj) * Rf);
+          ctx.stroke();
+        }
+      }
+      var thickness = 2 * Rf * 0.7 * Math.sin(Math.min(seg, Math.PI) / 2);
+      var base = Math.max(10, Math.min(22, thickness * 0.55));
+      var maxW = Rf - 44 - 14;
+      for (var k = 0; k < n; k++) {
+        var col = colorFor(k, n), name = wheelNames[k], fs = base;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(rot + k * seg + seg / 2);
+        ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillStyle = col.fg;
+        ctx.font = '600 ' + fs + 'px "Bricolage Grotesque", "Trebuchet MS", system-ui, sans-serif';
+        while (ctx.measureText(name).width > maxW && fs > 9) {
+          fs -= 0.5;
+          ctx.font = '600 ' + fs + 'px "Bricolage Grotesque", "Trebuchet MS", system-ui, sans-serif';
+        }
+        ctx.fillText(name, Rf - 14, 0);
+        ctx.restore();
+      }
+    }
+
+    ctx.beginPath(); ctx.arc(cx, cy, 21, 0, TAU);
+    ctx.fillStyle = '#10342A'; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = '#E3A92F'; ctx.stroke();
+    star(cx, cy, 9); ctx.fillStyle = '#E3A92F'; ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(cx - 13, 2); ctx.lineTo(cx + 13, 2); ctx.lineTo(cx, 46); ctx.closePath();
+    ctx.fillStyle = '#C0332C'; ctx.fill();
+    ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
+  }
+
+  function resize() {
+    var w = wrap.clientWidth;
+    if (!w) return;
+    size = w;
+    dpr = Math.min(window.devicePixelRatio || 1, 3);
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(w * dpr);
+    canvas.style.width = w + 'px';
+    canvas.style.height = w + 'px';
+    draw();
+  }
+
+  // La ruleta muestra a todos menos a quien sortea.
+  function syncWheel() {
+    wheelNames = namesOf(state.active).filter(function (n) { return n !== ui.selected; });
+    canvas.setAttribute('aria-label', 'Ruleta con ' + wheelNames.length + ' nombres: ' + wheelNames.join(', '));
+    draw();
+  }
+
+  function spinTo(idx, done) {
+    var n = wheelNames.length, seg = TAU / n;
+    var offset = (Math.random() - 0.5) * seg * 0.7;
+    var target = norm(-Math.PI / 2 - (idx + 0.5) * seg - offset);
+    var delta = norm(target - norm(rot));
+    var quick = reduced();
+    var spins = quick ? 1 : 5 + randInt(3);
+    var total = delta + spins * TAU;
+    var dur = quick ? 1200 : 5200 + randInt(1200);
+    var from = rot, t0 = null;
+    function frame(t) {
+      if (t0 === null) t0 = t;
+      var p = Math.min(1, (t - t0) / dur);
+      var e = 1 - Math.pow(1 - p, 4);
+      rot = from + total * e;
+      draw();
+      if (p < 1) requestAnimationFrame(frame);
+      else { rot = from + total; draw(); done(); }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function confetti() {
+    if (reduced()) return;
+    var c = $('confetti'), x = c.getContext('2d');
+    var W = window.innerWidth, H = window.innerHeight, d = Math.min(window.devicePixelRatio || 1, 2);
+    c.width = Math.round(W * d); c.height = Math.round(H * d);
+    c.style.width = W + 'px'; c.style.height = H + 'px';
+    c.hidden = false;
+    var r = wrap.getBoundingClientRect();
+    var ox = r.left + r.width / 2, oy = r.top + r.height * 0.4;
+    var cols = ['#C0332C', '#1F6B4E', '#E3A92F', '#F6EFE0', '#7E1F3A', '#2A7F9E'];
+    var parts = [];
+    for (var i = 0; i < 120; i++) {
+      var a = Math.random() * TAU, v = 4 + Math.random() * 9;
+      parts.push({
+        x: ox, y: oy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 5,
+        w: 6 + Math.random() * 6, h: 4 + Math.random() * 5,
+        rot: Math.random() * TAU, vr: (Math.random() - 0.5) * 0.4, c: cols[i % cols.length]
+      });
+    }
+    var t0 = null, last = null, dur = 2600;
+    function f(t) {
+      if (t0 === null) { t0 = t; last = t; }
+      var p = (t - t0) / dur;
+      var dt = Math.min(2.5, (t - last) / 16.667); last = t;
+      x.setTransform(d, 0, 0, d, 0, 0);
+      x.clearRect(0, 0, W, H);
+      if (p >= 1) { c.hidden = true; return; }
+      parts.forEach(function (q) {
+        q.vy += 0.22 * dt; q.vx *= Math.pow(0.992, dt);
+        q.x += q.vx * dt; q.y += q.vy * dt; q.rot += q.vr * dt;
+        x.save();
+        x.globalAlpha = p < 0.7 ? 1 : (1 - p) / 0.3;
+        x.translate(q.x, q.y); x.rotate(q.rot);
+        x.fillStyle = q.c; x.fillRect(-q.w / 2, -q.h / 2, q.w, q.h);
+        x.restore();
+      });
+      requestAnimationFrame(f);
+    }
+    requestAnimationFrame(f);
+  }
+
+  /* ---------- pantalla ---------- */
+  var groupsEl = $('groups'), chipsEl = $('chips'), spinBtn = $('spin'), formEl = $('form');
+  var fieldEl = $('code-field'), codeEl = $('code'), resultEl = $('result'), statusEl = $('status');
+  var statusTimer;
+
+  function setStatus(msg) {
+    statusEl.textContent = msg;
+    clearTimeout(statusTimer);
+    if (msg) statusTimer = setTimeout(function () { statusEl.textContent = ''; }, 9000);
+  }
+
+  function renderGroups() {
+    groupsEl.innerHTML = KEYS.map(function (k) {
+      return '<button type="button" class="group-btn" data-group="' + k + '" aria-pressed="' + (state.active === k) + '"' +
+        (ui.busy || ui.spinning ? ' disabled' : '') + '>' +
+        '<span class="g-name">' + LABEL[k] + '</span><span class="g-count">' + namesOf(k).length + ' nombres</span></button>';
+    }).join('');
+  }
+
+  function renderChips() {
+    var names = namesOf(state.active);
+    if (!names.length) {
+      chipsEl.innerHTML = '<p class="hint">No se pudo cargar el sorteo. Vuelve a abrir la página.</p>';
+      return;
+    }
+    var lock = ui.busy || ui.spinning;
+    chipsEl.innerHTML = names.map(function (n) {
+      var sel = ui.selected === n;
+      return '<button type="button" class="chip' + (sel ? ' is-selected' : '') + '" data-name="' + esc(n) + '"' +
+        (lock ? ' disabled' : '') + ' aria-pressed="' + sel + '">' + esc(n) + '</button>';
+    }).join('');
+  }
+
+  function renderForm() {
+    var showField = !!ui.selected && !ui.result;
+    fieldEl.hidden = !showField;
+    $('code-who').textContent = ui.selected || '';
+    var label, off = true;
+    if (ui.busy) label = 'Abriendo tu resultado…';
+    else if (ui.spinning) label = 'Girando…';
+    else if (ui.result) label = 'Resultado abierto';
+    else if (ui.selected) { label = 'Girar para ' + ui.selected; off = false; }
+    else label = 'Elige quién eres';
+    spinBtn.textContent = label;
+    spinBtn.disabled = off;
+    codeEl.disabled = ui.busy || ui.spinning;
+  }
+
+  function renderResult() {
+    var html, empty = false;
+    if (ui.result && ui.result.group === state.active) {
+      html = '<p class="r-label"><b>' + esc(ui.result.from) + '</b> le regala a</p><p class="r-name">' + esc(ui.result.to) + '</p>' +
+        '<p class="r-hint">Es un secreto. Cuando termines de mirar, oculta el resultado.</p>' +
+        '<div class="row"><button type="button" class="btn" data-hide="1">Ocultar resultado</button>' +
+        (ui.result.from === ADMIN ? '<button type="button" class="btn" data-admin="1">Administrar</button>' : '') + '</div>';
+    } else if (ui.busy) {
+      empty = true;
+      html = '<p class="r-label">Abriendo el resultado de <b>' + esc(ui.selected) + '</b>…</p>';
+    } else if (ui.selected) {
+      empty = true;
+      html = '<p class="r-label">Turno de <b>' + esc(ui.selected) + '</b></p><p class="r-hint">Escribe tu código de 6 números y gira la ruleta para saber a quién le regalas.</p>';
+    } else {
+      empty = true;
+      html = '<p class="r-label">Para empezar</p><p class="r-hint">Toca tu nombre en la lista. Necesitas el código de 6 números que te mandó quien organiza.</p>';
+    }
+    resultEl.className = 'result' + (empty ? ' is-empty' : '');
+    resultEl.innerHTML = html;
+  }
+
+  function render() {
+    renderGroups();
+    renderChips();
+    renderForm();
+    renderResult();
+    renderAdmin();
+  }
+
+  /* ---------- acciones ---------- */
+  function clearSelection() {
+    ui.selected = null; ui.result = null; admin.on = false; admin.codes = null;
+    codeEl.value = ''; codeEl.removeAttribute('aria-invalid');
+    setStatus('');
+  }
+
+  function switchGroup(k) {
+    if (ui.busy || ui.spinning || k === state.active || KEYS.indexOf(k) < 0) return;
+    state.active = k;
+    clearSelection();
+    saveActive(); syncWheel(); render();
+  }
+
+  async function reveal() {
+    if (ui.busy || ui.spinning || !ui.selected || ui.result) return;
+    var code = codeEl.value.replace(/\D/g, '');
+    if (code.length !== 6) {
+      codeEl.setAttribute('aria-invalid', 'true');
+      setStatus('El código tiene 6 números.');
+      codeEl.focus();
+      return;
+    }
+    var k = state.active, giver = ui.selected, to;
+    codeEl.removeAttribute('aria-invalid');
+    setStatus('');
+    ui.busy = true; render();
+    try {
+      to = await openResult(k, giver, code);
+    } catch (err) {
+      ui.busy = false; render();
+      if (err && err.code === 'nocrypto') {
+        setStatus('Este navegador no puede abrir el resultado. Prueba con Chrome o Safari actualizado.');
+      } else {
+        codeEl.setAttribute('aria-invalid', 'true');
+        setStatus('Ese código no es de ' + giver + '. Revisa los 6 números o pídeselo a quien organiza.');
+        codeEl.focus(); codeEl.select();
+      }
+      return;
+    }
+    codeEl.value = '';
+    var idx = wheelNames.indexOf(to);
+    if (idx < 0) { wheelNames = wheelNames.concat([to]); idx = wheelNames.length - 1; draw(); }
+    ui.busy = false; ui.spinning = true; render();
+    spinTo(idx, function () {
+      ui.spinning = false;
+      ui.result = { group: k, from: giver, to: to };
+      render();
+      confetti();
+    });
+  }
+
+  /* ---------- eventos ---------- */
+  groupsEl.addEventListener('click', function (e) {
+    var b = e.target.closest('.group-btn');
+    if (b && !b.disabled) switchGroup(b.dataset.group);
+  });
+
+  chipsEl.addEventListener('click', function (e) {
+    var b = e.target.closest('.chip');
+    if (!b || b.disabled || ui.busy || ui.spinning) return;
+    var n = b.dataset.name;
+    var same = ui.selected === n;
+    clearSelection();
+    ui.selected = same ? null : n;
+    syncWheel(); render();
+    if (ui.selected) codeEl.focus();
+  });
+
+  codeEl.addEventListener('input', function () {
+    var v = codeEl.value.replace(/\D/g, '').slice(0, 6);
+    if (v !== codeEl.value) codeEl.value = v;
+    codeEl.removeAttribute('aria-invalid');
+  });
+
+  formEl.addEventListener('submit', function (e) {
+    e.preventDefault();
+    reveal();
+  });
+
+  resultEl.addEventListener('click', function (e) {
+    if (e.target.closest('[data-hide]')) {
+      clearSelection();
+      syncWheel(); render();
+    }
+  });
+
+  /* ---------- administración (solo Toño) ---------- */
+  var ADMIN = 'Toño', admin = { on: false, busy: false, work: null, codes: null };
+  function b64(u) { var s = '', a = new Uint8Array(u); for (var i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return btoa(s); }
+  async function seal(code, to) {
+    var sb = crypto.subtle, salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    var base = await sb.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveKey']);
+    var key = await sb.deriveKey({ name: 'PBKDF2', salt: salt, iterations: DATA.iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+    var c = await sb.encrypt({ name: 'AES-GCM', iv: iv }, key, new TextEncoder().encode(to));
+    return { s: b64(salt), i: b64(iv), c: b64(c) };
+  }
+  // Un solo círculo aleatorio: nadie se toca a sí mismo.
+  async function drawGroup(names, codes) {
+    var o = names.slice(), entries = {};
+    for (var i = o.length - 1; i > 0; i--) { var j = randInt(i + 1), t = o[i]; o[i] = o[j]; o[j] = t; }
+    for (var k = 0; k < o.length; k++) {
+      codes[o[k]] = String(100000 + randInt(900000));
+      entries[o[k]] = await seal(codes[o[k]], o[(k + 1) % o.length]);
+    }
+    return { names: names.slice(), entries: entries };
+  }
+  function snapshot() {
+    var d = document.documentElement.cloneNode(true);
+    ['groups', 'chips', 'status'].forEach(function (id) { d.querySelector('#' + id).innerHTML = ''; });
+    var r = d.querySelector('#result'); r.className = 'result is-empty'; r.innerHTML = '';
+    var ad = d.querySelector('#admin'); ad.innerHTML = ''; ad.hidden = true;
+    var cv = d.querySelector('#wheel');
+    ['width', 'height', 'style'].forEach(function (a) { cv.removeAttribute(a); });
+    cv.setAttribute('aria-label', 'Ruleta de nombres');
+    d.querySelector('#code-field').hidden = true;
+    var s = d.querySelector('#spin'); s.textContent = 'Elige quién eres'; s.disabled = true;
+    d.querySelector('#confetti').hidden = true;
+    return '<!doctype html>' + d.outerHTML;
+  }
+  function renderAdmin() {
+    var el = $('admin');
+    el.hidden = !admin.on;
+    if (!admin.on) { el.innerHTML = ''; return; }
+    var h = '<h2>Administrar</h2><p class="fine">Solo Toño ve esto. Cambia los nombres y vuelve a sortear: todos recibirán códigos nuevos.</p>';
+    KEYS.forEach(function (k) {
+      h += '<h3>' + LABEL[k] + ' · ' + admin.work[k].length + '</h3><div class="chips">' + admin.work[k].map(function (n, i) {
+        return '<span class="chip">' + esc(n) + '<button type="button" class="x" data-del="' + k + '|' + i + '" aria-label="Quitar ' + esc(n) + '">✕</button></span>';
+      }).join('') + '</div><div class="add"><input data-add="' + k + '" maxlength="24" placeholder="Agregar a ' + LABEL[k] + '" aria-label="Nuevo nombre en ' + LABEL[k] + '"><button type="button" class="btn" data-addbtn="' + k + '">Agregar</button></div>';
+    });
+    h += '<div class="row"><button type="button" class="btn" data-act="draw"' + (admin.busy ? ' disabled' : '') + '>' + (admin.busy ? 'Sorteando…' : 'Sortear de nuevo') + '</button>' +
+      '<button type="button" class="btn" data-act="wipe"' + (admin.busy ? ' disabled' : '') + '>Empezar de cero</button></div>';
+    if (admin.codes) {
+      h += KEYS.map(function (k) {
+        return '<h3>Códigos · ' + LABEL[k] + '</h3><pre>' + admin.work[k].map(function (n) { return esc(n) + ': ' + admin.codes[k][n]; }).join('\n') + '</pre>';
+      }).join('') + '<p class="fine">Copia y manda cada código a su dueño antes de descargar o publicar: después estos códigos ya no se pueden ver.</p>' +
+        '<div class="row"><button type="button" class="btn" data-act="download">Descargar archivo actualizado</button><button type="button" class="btn" data-act="publish">Publicar en Claude</button></div>';
+    }
+    el.innerHTML = h;
+  }
+  function addName(k) {
+    var inp = document.querySelector('[data-add="' + k + '"]'), n = inp.value.trim();
+    if (!n) return;
+    if (admin.work[k].some(function (x) { return x.toLowerCase() === n.toLowerCase(); })) { setStatus(n + ' ya está en ' + LABEL[k] + '.'); return; }
+    admin.work[k].push(n); admin.codes = null; renderAdmin();
+  }
+  async function adminAct(act) {
+    if (admin.busy) return;
+    if (act === 'wipe') { KEYS.forEach(function (k) { admin.work[k] = []; }); admin.codes = null; renderAdmin(); return; }
+    if (act === 'draw') {
+      if (KEYS.some(function (k) { return admin.work[k].length < 2; })) { setStatus('Cada grupo necesita al menos 2 nombres.'); return; }
+      admin.busy = true; renderAdmin();
+      var codes = {}, g = {};
+      for (var i = 0; i < KEYS.length; i++) { codes[KEYS[i]] = {}; g[KEYS[i]] = await drawGroup(admin.work[KEYS[i]], codes[KEYS[i]]); }
+      DATA = { v: 1, iter: DATA.iter, groups: g };
+      $('sorteo').textContent = JSON.stringify(DATA).replace(/</g, '\\u003c');
+      admin.codes = codes; admin.busy = false;
+      ui.selected = null; ui.result = null; codeEl.value = '';
+      syncWheel(); render();
+      return;
+    }
+    if (act === 'download') {
+      var u = URL.createObjectURL(new Blob([snapshot()], { type: 'text/html' })), l = document.createElement('a');
+      l.href = u; l.download = 'index.html'; document.body.appendChild(l); l.click(); l.remove();
+      setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
+      return;
+    }
+    if (act === 'publish') {
+      try {
+        var a = window.claude && await claude.use('artifact');
+        if (!a) { setStatus('Aquí no se puede publicar. Abre la ruleta desde su enlace en Claude.'); return; }
+        await a.publish(snapshot());
+      } catch (err) {
+        setStatus(err && err.code === 'not_writer' ? 'Solo quien creó la ruleta puede publicar los cambios.' : 'No se pudo publicar. Intenta de nuevo.');
+      }
+    }
+  }
+  resultEl.addEventListener('click', function (e) {
+    if (!e.target.closest('[data-admin]') || ui.result.from !== ADMIN) return;
+    admin.on = true; admin.codes = null;
+    admin.work = {}; KEYS.forEach(function (k) { admin.work[k] = namesOf(k); });
+    renderAdmin(); $('admin').scrollIntoView({ block: 'start' });
+  });
+  $('admin').addEventListener('click', function (e) {
+    var d = e.target.closest('[data-del]'), a = e.target.closest('[data-addbtn]'), t = e.target.closest('[data-act]');
+    if (d) { var p = d.dataset.del.split('|'); admin.work[p[0]].splice(+p[1], 1); admin.codes = null; renderAdmin(); }
+    else if (a) addName(a.dataset.addbtn);
+    else if (t) adminAct(t.dataset.act);
+  });
+  $('admin').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target.dataset.add) { e.preventDefault(); addName(e.target.dataset.add); }
+  });
+
+  /* ---------- inicio ---------- */
+  if ('ResizeObserver' in window) new ResizeObserver(resize).observe(wrap);
+  else window.addEventListener('resize', resize);
+  if (document.fonts && document.fonts.load) {
+    document.fonts.load('600 16px "Bricolage Grotesque"').then(draw).catch(function () {});
+  }
+  resize();
+  syncWheel();
+  render();
+})();
+</script>
+
+</body></html>
